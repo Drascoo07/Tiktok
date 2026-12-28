@@ -1,0 +1,12 @@
+{
+  "name": "le-monde-s-eteint",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Film publicitaire conceptuel de 15 s, rendu image par image avec Three.js",
+  "type": "module",
+  "scripts": {
+    "stills": "node scripts/render.mjs stills",
+    "preview": "node scripts/render.mjs preview"
+  },
+  "dependencies": { "three": "0.188.0" }
+}
