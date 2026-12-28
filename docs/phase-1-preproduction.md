@@ -22,7 +22,7 @@ Rien ne « surgit » dans ce film. Tout est révélé par soustraction de lumiè
 | Échelle | Ce qui s’éteint | Ce qui reste |
 |---|---|---|
 | La ville | 40 quartiers, l’avenue, les voitures | une fenêtre rouge |
-| L’écran | un champ rouge plein cadre | le logotype Netflix |
+| L’écran | un champ rouge plein écran | le logotype Netflix |
 | Les mots | « LE MONDE S’ÉTEINT. » baisse à mi-intensité | « NETFLIX RESTE. » garde tout son éclat |
 
 Le logo n’est donc jamais animé, déformé ni construit. C’est la lumière autour de lui qui se retire.
@@ -59,7 +59,7 @@ L’option A est la seule qui raconte quelque chose de vrai : tout peut s’arr�
 
 **Règle 2 — des blancs nuancés, jamais orange.** Les fenêtres varient autour du blanc de la charte, de chaud (`#F2DFC4`) à froid (`#DCE4EE`). La ville paraît habitée sans que l’ambre concurrence le rouge.
 
-**Règle 3 — le rouge se mérite.** Part de l’image occupée par le rouge, en intention : moins de 0,01 % au plan 1, un point au plan 3, environ un tiers de l’image à la révélation, puis seulement le logotype et son reflet.
+**Règle 3 — le rouge se mérite.** Part de l’image occupée par le rouge, en intention : moins de 0,01 % au plan 1, un point au plan 3, environ un tiers de l’image à la révélation, puis seulement le logotype et une lueur diffuse au sol.
 
 ---
 
@@ -84,7 +84,7 @@ L’option A est la seule qui raconte quelque chose de vrai : tout peut s’arr�
 | Béton, pierre | Gris `#292929`, grain fin, salissures verticales | Reste lisible en silhouette |
 | Asphalte mouillé | Vraie réflexion de la scène, floutée selon la rugosité, avec flaques | Les reflets meurent *avec* les lumières |
 | Vitre du salon | Reflet de la ville au loin, puis de l’écran, légère trace de pluie | Le seuil entre dehors et dedans |
-| Parquet huilé | Reflet rouge étiré, cassé par les lames | Ancre le logotype dans un lieu réel |
+| Parquet huilé | Lueur rouge diffuse, étirée par les lames, **sans jamais dessiner le logotype** | Ancre l’écran dans un lieu réel |
 | Dalle du téléviseur | Noir profond satiné, cadre de 6 mm | S’efface au profit du logotype |
 
 ---
@@ -165,16 +165,33 @@ Trajectoire et tailles à l’écran, calculées :
 ### PLAN 5 — LA SIGNATURE · 12 à 15 s · images 360–449
 - **12,0 s (360)** Sous l’écran, « LE MONDE S’ÉTEINT. » s’allume, puis baisse à mi-intensité.
 - **12,7 s (381)** « NETFLIX RESTE. » s’allume, et reste.
-- **13,2 → 15 s** Composition fixe pendant 1,8 s : logotype au centre, slogan dessous, reflet rouge sur le parquet en bas de cadre. Seule vie : le grain et la respiration du reflet.
+- **13,2 → 15 s** Composition fixe pendant 1,8 s : logotype au centre, slogan dessous, lueur rouge diffuse sur le parquet en bas de cadre. Seule vie : le grain et la respiration de cette lueur.
 - **Dernière image (449).** Identique à la composition fixe, sans fondu au noir. Elle est exploitable telle quelle en affiche.
 
 ---
 
 ## 8. Logotype et typographie
 
-**Logotype.** Mot-symbole NETFLIX, tracé vectoriel, `#E50914` sur noir, jamais redessiné, extrudé ni animé. Il est appliqué après l’étalonnage, pour que son rouge soit exactement celui de la charte. Largeur finale : environ 620 px. Une zone de protection vide l’entoure.
+**Logotype.** Mot-symbole NETFLIX, tracé vectoriel, `#E50914` sur noir, jamais redessiné, extrudé ni animé. Il est appliqué après l’étalonnage, pour que son rouge soit exactement celui de la charte. Largeur finale : environ 620 px.
 
-**État de l’asset.** Un tracé vectoriel du mot-symbole a été trouvé dans une bibliothèque publique et contrôlé visuellement. Il est propre, mais ne provient pas de Netflix. Le fichier de la charte officielle le remplacera ou servira à le vérifier s’il est accessible ou fourni.
+**Règles relevées dans la charte officielle** (brand.netflix.com, consultée pour ce dossier) et leur application :
+
+| Règle Netflix | Application dans le film |
+|---|---|
+| Rouge `#E50914` pour le mot-symbole | Appliqué tel quel, sans étalonnage |
+| Contraste minimal conseillé : 2,25:1 | 4,2:1 sur `#080808` |
+| Zone de protection = largeur du T | T = 81 px ; marge réelle d’au moins 180 px sur l’écran |
+| Aucun effet ajouté | Pas de halo, de flou ni de relief sur le logotype. La lueur vient de la pièce, pas des lettres. |
+| Ne pas le placer au sol | Le reflet sur le parquet est trop diffus pour dessiner les lettres |
+| Ne pas l’enfermer dans une forme | Le cadre du téléviseur se fond dans le noir à la révélation |
+| Ne pas l’utiliser dans une phrase, ni écrire dans son style | Le slogan est composé dans une police neutre |
+| Ne pas combiner mot-symbole et symbole N | Un seul des deux apparaît |
+
+**Mot-symbole ou symbole N ?** La charte met en avant le symbole N sur les marchés où la marque est très connue, et réserve plutôt le mot-symbole aux autres. Le dossier retient le mot-symbole : il remplit naturellement un écran 16:9, il se lit sans décodage et il rend la révélation par soustraction plus spectaculaire. Le symbole N reste possible, sans changer le reste du film.
+
+**Fichier retenu.** Le mot-symbole vectoriel affiché par Netflix sur sa page « Logos » (309 × 83, `#E50914`), récupéré à l’adresse
+`https://images.ctfassets.net/y2ske730sjqp/821Wg4N9hJD8vs5FBcCGg/9eaf66123397cc61be14e40174123c40/Vector__3_.svg`.
+Comparaison mesurée par superposition : un tracé de bibliothèque publique lui correspond à 99,9 % ; la version Wikimedia de 2015 seulement à 96,7 %, elle est écartée. L’usage de ce fichier reste soumis aux conditions de Netflix (`https://brand.netflix.com/terms`), dont le texte n’a pas pu être affiché depuis l’environnement de travail.
 
 **Slogan.** Deux lignes, capitales, avec accent et apostrophe typographique (S’ÉTEINT).
 
