@@ -127,11 +127,11 @@ Trajectoire et tailles à l’écran, calculées :
 | 6 s | 478 m | 14 px, plus son halo | — |
 | 7,5 s | 234 m | 31 px | 16 px |
 | 9 s | 47 m | 183 px | 84 px |
-| 10 s | 16 m | 785 px | 265 px |
-| 11 s | 5,4 m : **on traverse la vitre** (image 330) | hors cadre | 796 px |
+| 10 s | 15 m | 811 px | 272 px |
+| 11 s | 5,4 m : **on traverse la vitre** (image 330) | hors cadre | 815 px |
 | 13 → 15 s | 4,7 m, fixe | hors cadre | 983 px |
 
-*Valeurs relevées sur la caméra réelle de la phase 2.*
+*Valeurs relevées sur la caméra du film final.*
 
 **Zones sûres mobiles.** Logotype et slogan restent dans une zone centrale de 840 px de large, entre 300 et 1 440 px de haut, hors des boutons et légendes de TikTok, Reels et Shorts.
 
