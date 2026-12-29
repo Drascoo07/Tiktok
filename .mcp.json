@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "earshot": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "earshot[mcp,measure,images] @ git+https://github.com/Leonxlnx/earshot@613c86743cc912c1dbbbf7a8c54ac472184b5b05",
+        "earshot",
+        "mcp"
+      ],
+      "env": { "EARSHOT_THREADS": "3" }
+    }
+  }
+}
