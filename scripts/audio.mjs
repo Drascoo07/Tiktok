@@ -32,6 +32,8 @@ const ville = st(); {
   // passages lointains : pneus sur asphalte mouillé
   const r = rng(77); for (const [tc, w, p0, p1, g] of [[.35, .62, -.8, .3, .9], [1.25, .75, .9, -.2, 1], [2.05, .55, -.3, .8, .75], [2.75, .7, .7, -.7, 1], [3.7, .6, -.9, .1, .7]]) { const n = pink(600 + Math.floor(r() * 99)), f = svf(.8), f2 = svf(.6); run(tc - w * 2.2, tc + w * 2.4, (i, t) => { const u = (t - tc) / w, e = Math.exp(-u * u * (u < 0 ? 1.1 : .75)) * (1 - smooth(4.2, 4.9, t)); const dop = 1 - .16 * Math.tanh(u * 1.6), x = n(), y = (f(x, 1500 * dop).bp * .55 + f2(x, 3800 * dop).bp * .30) * e * g * .115, [L, R] = pan(mix(p0, p1, clamp(u * .35 + .5))); ville[0][i] += y * L; ville[1][i] += y * R; }); }
 }
+// deux avertisseurs très lointains, noyés dans l'écho des rues
+const klaxon = st(); for (const [t0, d, f0, p, g] of [[1.42, .34, 370, .55, 1], [2.38, .20, 415, -.6, .7]]) { const f = svf(), [L, R] = pan(p); run(t0, t0 + d + .1, (i, t) => { const u = t - t0, e = Math.min(1, u / .03) * (1 - smooth(d, d + .08, u)); let y = 0; for (const k of [1, 1.259]) for (let h = 1; h < 7; h++) y += Math.sin(TAU * f0 * k * h * u + h) / (h + .6); y = f(y, 1100).lp * e * .030 * g; klaxon[0][i] += y * L; klaxon[1][i] += y * R; }); }
 /* ---- 2. le bourdonnement : là depuis la première image, on ne l'entend qu'en le perdant ---- */
 const bourdon = st(); { const m = drift(61, 3), f = [[50, .30], [100, 1], [150, .16], [200, .52], [300, .30], [400, .17], [600, .09], [800, .035]]; for (let c = 0; c < 2; c++) run(0, CUES.silence + .012, (i, t) => { let y = 0; for (const [h, a] of f) y += a * Math.sin(TAU * h * t + h * .013 + c * h * .0011); const g = dB(mix(-37, -27.5, smoother(4.3, 6.0, t))) * (1 + .07 * m(t)) * smooth(0, .08, t) * (1 - smooth(CUES.silence, CUES.silence + .010, t)); bourdon[c][i] += y * g; }); }
 /* ---- 3. la nappe : chaude, puis elle descend et se durcit ---- */
@@ -69,20 +71,22 @@ add(pistes.coupures, coupures); add(pistes.coupures, verb(coupWet, OUT, .62));
 add(pistes.note, note); add(pistes.note, verb(note, OUT, .30));
 add(pistes.impact, impact); add(pistes.impact, verb(impWet, ROOM, .55));
 add(pistes.signature, signature); add(pistes.signature, verb(sigWet, ROOM, .40));
-add(pistes.ville, verb(ville, OUT, .10));
+add(pistes.ville, verb(ville, OUT, .10)); add(pistes.ville, klaxon, .25); add(pistes.ville, verb(klaxon, OUT, 1.0));
 // ce qui précède l'impact se vide pendant 0,13 s ; la queue du dehors s'arrête à la vitre ; silence complet à 14,5 s
 const vide = t => t < CUES.glass ? 1 - .985 * smooth(CUES.glass - .150, CUES.glass - .118, t) : 0;
 const gates = { ville: t => vide(t) * (1 - smooth(6.0, 6.9, t)), bourdon: () => 1, nappe: () => 1, coupures: t => vide(t) * (1 - smooth(6.2, 6.85, t)), air: vide, note: vide, impact: t => 1 - smoother(13.3, 14.5, t), signature: t => 1 - smoother(13.5, 14.5, t) };
-const gains = { ville: 1.05, bourdon: 1, nappe: 1.05, coupures: 1.0, air: 1, note: 1, impact: .98, signature: 1 };
+const gains = { ville: .70, bourdon: 1, nappe: 1.55, coupures: 1.0, air: 1, note: 1, impact: .78, signature: .95 };
 for (const k in pistes) for (const c of pistes[k]) for (let i = 0; i < N; i++) c[i] *= gates[k](i / SR) * gains[k];
+// saturation douce des crêtes, piste par piste : le limiteur final n'a presque plus à travailler
+const doux = (x, c) => c * Math.tanh(x / c); for (const [k, c] of [['impact', .74], ['coupures', .50]]) for (const b of pistes[k]) for (let i = 0; i < N; i++) b[i] = doux(b[i], c);
 const master = st(); for (const k in pistes) add(master, pistes[k]);
 for (const c of master) { const h = svf(); for (let i = 0; i < N; i++) c[i] = h(c[i], 24).hp; }
-const G = +(process.env.GAIN_DB || 2.1), CEIL = dB(+(process.env.CEIL_DB || -1.6));
+const G = +(process.env.GAIN_DB || 2.8), CEIL = dB(+(process.env.CEIL_DB || -1.6));
 // limiteur à anticipation (2 ms), stéréo lié, mesure suréchantillonnée ×4
 { const g = dB(G), LA = 96, need = new Float64Array(N); const at = (c, x) => { const i = Math.floor(x), u = x - i, a = c[i - 1] || 0, b = c[i] || 0, d = c[i + 1] || 0, e = c[i + 2] || 0; return b + .5 * u * (d - a + u * (2 * a - 5 * b + 4 * d - e + u * (3 * (b - d) + e - a))); };
   for (let i = 0; i < N; i++) { let p = 0; for (const c of master) for (let k = 0; k < 4; k++) p = Math.max(p, Math.abs(at(c, i + k / 4)) * g); need[i] = p > CEIL ? CEIL / p : 1; }
   const hold = new Float64Array(N); for (let i = 0; i < N; i++) { let m = 1; for (let k = 0; k <= LA; k++) if (i + k < N && need[i + k] < m) m = need[i + k]; hold[i] = m; }
-  let r = 1, box = new Float64Array(LA).fill(1), sum = LA, j = 0, min = 1; for (let i = 0; i < N; i++) { r = Math.min(hold[i], r + (1 - r) * (1 - Math.exp(-1 / (.09 * SR)))); sum += r - box[j]; box[j] = r; j = (j + 1) % LA; const a = sum / LA; min = Math.min(min, a); for (const c of master) c[i] *= g * a; } console.log('réduction maximale du limiteur', (20 * Math.log10(min)).toFixed(1), 'dB'); }
+  let r = 1, box = new Float64Array(LA).fill(1), sum = LA, j = 0, min = 1, zones = {}; for (let i = 0; i < N; i++) { r = Math.min(hold[i], r + (1 - r) * (1 - Math.exp(-1 / (.09 * SR)))); sum += r - box[j]; box[j] = r; j = (j + 1) % LA; const a = sum / LA; min = Math.min(min, a); if (a < .84) { const z = (i / SR).toFixed(1); zones[z] = Math.min(zones[z] ?? 1, a); } for (const c of master) c[i] *= g * a; } console.log('réduction maximale du limiteur', (20 * Math.log10(min)).toFixed(1), 'dB ; au-delà de 1,5 dB à', Object.entries(zones).sort((a, b) => a[0] - b[0]).map(([z, a]) => z + ' s (' + (20 * Math.log10(a)).toFixed(1) + ')').join(' ')); }
 
 function wav(file, [L, R]) { const b = Buffer.alloc(44 + N * 6), r = rng(4); b.write('RIFF', 0); b.writeUInt32LE(36 + N * 6, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(SR, 24); b.writeUInt32LE(SR * 6, 28); b.writeUInt16LE(6, 32); b.writeUInt16LE(24, 34); b.write('data', 36); b.writeUInt32LE(N * 6, 40); let o = 44; for (let i = 0; i < N; i++) for (const c of [L, R]) { b.writeIntLE(clamp(Math.round(c[i] * 8388607 + (c[i] ? r() - .5 : 0)), -8388608, 8388607), o, 3); o += 3; } fs.writeFileSync(file, b); }
 wav(path.join(out, 'bande-son.wav'), master); for (const k in pistes) wav(path.join(out, 'pistes', k + '.wav'), pistes[k]);
