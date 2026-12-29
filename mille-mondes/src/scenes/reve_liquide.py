@@ -7,8 +7,8 @@ from ..shaders import matieres as M
 DEBUT, FIN, ENTREE = 240, 285, 255; g = np.random.default_rng(41); ANG = -A.az_f; RZ = rot((0, 0, 1), [ANG])[0]; YR = np.linspace(-9, 70, 300)
 _H = A.heros(255)[0]
 def cam(f):
-    if f <= ENTREE: c = A.cam(f); return dict(c, pos=tuple(RZ @ (np.array(c['pos']) - _H)), vers=RZ @ np.asarray(c['vers']), roulis=c['roulis'])
-    y = float(courbe(f, [255, 256, 266, 279, 285, 286], [0, 1.45, 12.5, 23.2, 26.2, 26.25])); k = float(doux(f, 255, 262) * (1 - doux(f, 274, 285))); a = f * .09; return dict(pos=(.7 * k * math.sin(a), y, .8 * k * math.cos(a * .8)), vers=(.10 * k * math.cos(a), 1, -.10 * k * math.sin(a * .8)), roulis=.42 * math.sin((f - 255) / 30 * math.pi) * k, champ=float(courbe(f, [255, 265, 285], [88, 78, 74])), net=float(courbe(f, [255, 265, 285], [6, 8, 8.5])), ouv=.06)
+    if f <= ENTREE: c = A.cam(f); return dict(c, pos=tuple(RZ @ (np.array(c['pos']) - _H)), vers=RZ @ np.asarray(c['vers']), roulis=c['roulis'], net=6., ouv=.045)
+    y = float(courbe(f, [255, 256, 266, 279, 285, 286], [0, 1.45, 12.5, 23.2, 26.2, 26.25])); k = float(doux(f, 255, 262) * (1 - doux(f, 274, 285))); a = f * .09; return dict(pos=(.7 * k * math.sin(a), y, .8 * k * math.cos(a * .8)), vers=(.10 * k * math.cos(a), 1, -.10 * k * math.sin(a * .8)), roulis=.42 * math.sin((f - 255) / 30 * math.pi) * k, champ=float(courbe(f, [255, 265, 285], [88, 78, 74])), net=float(courbe(f, [255, 265, 285], [6, 8, 8.5])), ouv=.045)
 def comete(f):
     if f <= ENTREE: return RZ @ (A.comete(f) - _H)
     c = cam(f)['pos'][1]; av = float(courbe(f, [255, 266, 285], [(RZ @ (A.comete(255) - _H))[1], 7.5, 8.5])); k = float(doux(f, 256, 264) * (1 - doux(f, 273, 284))); return np.array([.75 * k * math.sin(f * .15), c + av, .55 * k * math.cos(f * .13)])
@@ -27,7 +27,7 @@ def mercure(f):
     return F.triangles(np.concatenate(V), np.concatenate(Fa), MAT['mercure'], None, True, 'mercure') if V else None
 def construit(f):
     out = [F.grille(ruban(k, f), MAT['nacre'], False, None, True, 'ruban%d' % k) for k in range(5)]
-    v, u = np.meshgrid(np.linspace(0, np.pi, 48), np.linspace(0, 2 * np.pi, 96, endpoint=False)); S = np.stack([np.sin(v) * np.cos(u), np.sin(v) * np.sin(u), np.cos(v)], -1); r = .52 * float(doux(f, 252, 262)) + .02; X, Y, Z = S[..., 0], S[..., 1], S[..., 2]; b = 1 + .10 * np.sin(f * .21) * (1.5 * Z ** 2 - .5) + .07 * np.sin(f * .17 + 1) * X * Y * 2 + .05 * np.cos(f * .26) * X * Z * (Y + .6); out.append(F.grille(S * (r * b)[..., None] + comete(f), MAT['goutte'], True, None, True, 'goutte')); return out
+    v, u = np.meshgrid(np.linspace(0, np.pi, 48), np.linspace(0, 2 * np.pi, 96, endpoint=False)); S = np.stack([np.sin(v) * np.cos(u), np.sin(v) * np.sin(u), np.cos(v)], -1); r = .52 * float(doux(f, 243, 257)) + .02; X, Y, Z = S[..., 0], S[..., 1], S[..., 2]; b = 1 + .10 * np.sin(f * .21) * (1.5 * Z ** 2 - .5) + .07 * np.sin(f * .17 + 1) * X * Y * 2 + .05 * np.cos(f * .26) * X * Z * (Y + .6); out.append(F.grille(S * (r * b)[..., None] + comete(f), MAT['goutte'], True, None, True, 'goutte')); return out
 def ciel(N, d):
     """Boîte à lumière nacrée : bandes claires et sombres, indispensables pour que le chrome ait du relief."""
     x, y, z = N.n('SeparateXYZ', {0: d}).outputs; bande = lambda v, c, w: N.m('EXPONENT', N.m('MULTIPLY', N.m('POWER', N.m('ABSOLUTE', N.m('DIVIDE', N.m('SUBTRACT', v, c), w)), 4.), -1.)); tot = N.vm('ADD', (.012, .010, .020), N.echelle((.16, .13, .22), N.rampe(z, -.9, .6)))

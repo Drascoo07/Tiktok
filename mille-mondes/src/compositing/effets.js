@@ -37,7 +37,7 @@ export function particules(nom, M, f, out) {
 export function comete(nom, f) { // force du coeur et de la traînée
   if (nom === 'architecture') return { c: 26 * doux(f, 0, 9) * (1 + 3.2 * choc(f, 15, 4) + 6 * choc(f, 75, 5)) * (1 + .05 * Math.sin(f * .7)), r: .15 * (.4 + .6 * doux(f, 0, 12)) * (1 + 1.1 * choc(f, 15, 3)) * (1 + 1.6 * choc(f, 75, 5)) * mix(1, .55, doux(f, 106, 122)), t: doux(f, 108, 116) };
   if (nom === 'nuit_d_eau') return { c: 30, r: .085 * (1 + .8 * choc(f, 173, 5)), t: 1 - .75 * doux(f, 172, 176) }; if (nom === 'ville_machine') return { c: 30 * (1 + 2 * entree(f, 208, 216)), r: .08, t: 1 };
-  if (nom === 'instant') return { c: 30 * lin(f, 242.5, 244), r: .07, t: lin(f, 242.5, 244) }; if (nom === 'convergence') return { c: 22 * doux(f, 286, 296) * (1 - doux(f, 316, 326)), r: .16 * (1 + 1.4 * cloche(f, 307, 6)), t: 0 }; return { c: 0, r: .1, t: 0 };
+  if (nom === 'instant') return { c: 30 * lin(f, 242.5, 244) * (1 - doux(f, 249, 254)), r: .07, t: lin(f, 242.5, 244) * (1 - doux(f, 250, 254)) }; if (nom === 'convergence') return { c: 22 * doux(f, 286, 296) * (1 - doux(f, 316, 326)), r: .16 * (1 + 1.4 * cloche(f, 307, 6)), t: 0 }; return { c: 0, r: .1, t: 0 };
 }
 const BR = 5, NS = 44; export const NRUBAN = BR * NS * 2;
 export function ruban(M, nom, f, k, out) { // cinq brins torsadés autour de la trajectoire

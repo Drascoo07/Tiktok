@@ -24,7 +24,8 @@ def plaque(f):
     for y, s in ((-t, .965), (-t * .45, 1), (t * .45, 1), (t, .965)): o.append(np.c_[a[:, 0] * s, np.full(k, y), a[:, 1] * s])
     return np.concatenate(o) @ R.T + P, k
 def construit(f):
-    T = temps(f); r = rayon(V, T); P = D * r[:, None]; c = np.array(cam(f)['pos']); d = P - c; q = np.linalg.norm(d, axis=1); P = P + unit(d) * (np.maximum(1.9 - q, 0) ** 1.0)[:, None]; R = np.einsum('nij,njk->nik', rot(AX, W_ * T * 1.4 + PH), rot(AX[:, [1, 2, 0]], PH * 3)); s = S * np.clip(T / 1.5 + .2, 0, 1); out = []
+    T = temps(f); r = rayon(V, T); P = D * r[:, None]; c = np.array(cam(f)['pos']); d = P - c; q = np.linalg.norm(d, axis=1); P = P + unit(d) * (np.maximum(1.9 - q, 0) ** 1.0)[:, None]; axe_ = -HD; q = P - c; al = q @ axe_; pe = q - al[:, None] * axe_; m = np.linalg.norm(pe, axis=1); dh = float((heros(f)[0] - c) @ axe_); devant = (al > 0) & (al < dh + .3); P = P + pe / np.maximum(m, 1e-3)[:, None] * (np.maximum(2.6 - m, 0) * devant * float(doux(f, 233, 241)))[:, None]      # rien ne masque la porte
+    R = np.einsum('nij,njk->nik', rot(AX, W_ * T * 1.4 + PH), rot(AX[:, [1, 2, 0]], PH * 3)); s = S * np.clip(T / 1.5 + .2, 0, 1); out = []
     for t, m in ((0, 'obsidienne'), (1, 'verre'), (2, 'or')): i = np.where(TY == t)[0]; out.append(F.eclats(MOD, IM[i], P[i], R[i], s[i] * (1 if t < 2 else .55), MAT[m], None, m))
     p, k = plaque(f); lo, st = [], []
     for a in range(3):

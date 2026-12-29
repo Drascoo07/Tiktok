@@ -62,7 +62,7 @@ impact(T(75), 1.05, 165, 36, 1., .55); pose('impacts', lit('glace', .8), T(75.5)
 pose('souffles', souffle(1.25, monte(6000, 160, .55), cst(.9), lambda u: np.exp(-u * 3.4), 9), T(75), .60, halle=.4)
 for i in range(70): u = (i / 70) ** .75; pose('textures', lit('cran', 1.1 + 1.3 * u)[:int(.05 * SR)], T(77 + 24 * u), .20 * (1 - .45 * u), g.uniform(-.9, .9), salle=.35)
 pose('musique', nappe([D2, A2, D3, F3], 1.75, monte(380, 300), lambda u: .8 * np.exp(-u * 1.6) + .1, graine=2), T(75), .9, halle=.4)
-for i, f in enumerate(J['verrous']): pose('textures', lit('loquet', .85 + .5 * i / 45)[:int(.09 * SR)], T(f - 18), .16 + .16 * i / 45, .8 * np.sin(i * 1.9), salle=.3)
+for i, f in enumerate(J['verrous']): pose('textures', lit('loquet', .85 + .5 * i / 33)[:int(.09 * SR)], T(f), .16 + .16 * i / 33, .8 * np.sin(i * 1.9), salle=.3)
 for i, f in enumerate(np.concatenate([np.arange(105, 135, 7.5), np.arange(135, 150, 3.75)])): pose('pouls', sub(.32, 120, 49, .025, .10, 2.), T(f), .42 + .025 * i)
 arp = [D3, A3, D4, F4, C4, A3, F4, A4]
 def pluck(f, d=.22, br=2600, gra=0): return nappe([f], d, lambda u: 180 + br * np.exp(-u * 5), lambda u: np.exp(-u * 4.2) * np.clip(u * 60, 0, 1), .009, gra, 24)

@@ -15,7 +15,7 @@ void main(){
   vec3 c = vec3(0.);
   if(zoom > .0005){ float s = 0.; for(int i = 0; i < 14; i++){ float t = (float(i) + h12(gl_FragCoord.xy + jeu)) / 14.; float w = 1. - .5 * t; c += lit(ctr + (p - ctr) * (1. - zoom * t)) * w; s += w; } c /= s; } else c = lit(p);
   vec2 s = (uv * 2. - 1.) * vec2(asp, 1.); vec3 rd = normalize(X * s.x + Y * s.y - Z * foc), L = lum0 - cam; float D = vide_ > .5 ? 400. : texture(mA, vec2(uv.x, 1. - uv.y)).r * fumA; if(D > fumA * .985) D = fumA * 2.;
-  float b = dot(rd, L), h = sqrt(max(dot(L, L) - b * b, 0.) + .02), air = (atan((D - b) / h) + atan(b / h)) / h; c += lumC * air * dens; c *= 1. + eclat; c += addC * add;
+  float b = dot(rd, L), h = sqrt(max(dot(L, L) - b * b, 0.) + .02), air = (atan((D - b) / h) + atan(b / h)) / h; c += lumC * air * dens; c *= 1. + eclat; c += add * (addC * .22 + vec3(1., .96, .88) * 9. * exp(-dot(s, s) * 3.2));
   o = vec4(max(c, 0.), 1.); }`;
 // 2. Réductions et remontées de l'éblouissement
 export const BAS = T + `uniform sampler2D t; uniform vec2 px; uniform float seuil; void main(){ vec3 c = vec3(0.); float s = 0.; for(int y = -1; y <= 2; y++) for(int x = -1; x <= 2; x++){ vec2 q = vec2(x, y) - .5; float w = exp(-dot(q, q) * .42); vec3 k = texture(t, uv + q * px).rgb; if(seuil > 0.){ float l = max(k.r, max(k.g, k.b)); w /= 1. + l * .25; k *= smoothstep(0., seuil, l); } c += k * w; s += w; } o = vec4(c / s, 1.); }`;
