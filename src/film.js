@@ -60,7 +60,7 @@ void main(){
   if(uLines.x+uLines.y>0.){ vec4 f=uInvPV*vec4(vU*2.-1.,1.,1.),n=uInvPV*vec4(vU*2.-1.,-1.,1.); vec3 d=f.xyz/f.w-n.xyz/n.w; vec3 p=uCamP+d*(-uCamP.z/d.z); vec2 t=(p.xy-vec2(0.,uTextY))/uTextHalf*.5+.5;
     if(all(greaterThan(t,vec2(0.)))&&all(lessThan(t,vec2(1.)))){ vec2 k=texture(tText,t).rg; vec2 e=enc(vec3(uLines,0.)).xy; g=mix(g,vec3(242./255.),k.x*e.x); g=mix(g,vec3(242./255.),k.y*e.y); } }
   // grain argentique, plus présent dans les tons moyens ; casse aussi les bandes dans les noirs
-  uint s=uint(gl_FragCoord.x)+uint(gl_FragCoord.y)*1920u+uint(uFrame)*2073600u; float r=rnd(s)+rnd(s^0x9e3779b9u)-1.; float amt=(1.5+4.0*sqrt(max(l,0.))*(1.-l*.6))/255.*(1.-.8*m); g+=r*amt;
+  uint s=uint(gl_FragCoord.x)+uint(gl_FragCoord.y)*1920u+uint(uFrame)*2073600u; float r=rnd(s)+rnd(s^0x9e3779b9u)-1.; float amt=(2.0+3.8*sqrt(max(l,0.))*(1.-l*.6))/255.*(1.-.8*m); g+=r*amt;
   o=vec4(g,1.); }`;
 
 export async function createFilm(canvas, W, H) {
@@ -73,9 +73,11 @@ export async function createFilm(canvas, W, H) {
   const accH = RT(W, H, HF), shadow = RT(1024, 1024, HF, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   const U = { uT: v(0), uCam: v(new THREE.Vector3()), uSky: v(1), uRed: v(0), uSeed: v(0), uRes: v(new THREE.Vector2(W, H)), uDrive: v(0), uInvPV: v(new THREE.Matrix4()), uReflOn: v(1),
     uArea: v(new THREE.Vector4()), uLum: v(1), uField: v(1), tShadow: v(shadow.texture), uShadowPV: v(new THREE.Matrix4()), uShadowPos: v(new THREE.Vector3()), uIn: v(0), uGlass: v(1),
-    tLogo: v(logo.tex), tDist: v(logo.dist), uReveal: v(0), uBloomTV: v(1), uLogoHalf: v(logo.half) };
+    tLogo: v(logo.tex), tDist: v(logo.dist), uReveal: v(0), uBloomTV: v(1), uLogoHalf: v(logo.half), uMoon: v(0), tMoon: v(null), uLens: v(0) };
   const cam = new THREE.PerspectiveCamera(50, W / H, 1, 7000); cam.rotation.order = 'YXZ'; const sc = new THREE.PerspectiveCamera(150, 1, .03, 8);
   const city = buildCityScenes(U, [refl.texture, reflB[1].texture]), room = buildRoom(U);
+
+  { const m = new THREE.WebGLRenderTarget(4096, 4096, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, generateMipmaps: false }); R.setRenderTarget(m); R.setClearColor(0, 0); R.clear(true, true, false); R.render(city.moonScene, cam); U.tMoon.value = m.texture; }
 
   const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   const qs = new THREE.Scene(), qm = new THREE.Mesh(tri); qm.frustumCulled = false; qs.add(qm); const qc = new THREE.Camera();
@@ -105,10 +107,10 @@ export async function createFilm(canvas, W, H) {
   }
 
   function state(t) {
-    const rv = T.reveal(t); U.uT.value = t; U.uSky.value = T.skyGlow(t); U.uDrive.value = drive(t); U.uReveal.value = rv.k;
+    const rv = T.reveal(t); U.uT.value = t; U.uSky.value = T.skyGlow(t); U.uMoon.value = T.moon(t); U.uDrive.value = drive(t); U.uReveal.value = rv.k;
     const k = rv.k, hw = T.SCREEN.w / 2, hh = T.SCREEN.h / 2; U.uArea.value.set(T.mix(hw, logo.half.x, k), T.mix(hh, logo.half.y, k), T.SCREEN.x, T.SCREEN.y);
     const far = T.smooth(60, 300, T.camera(t).d); U.uLum.value = T.mix(3.4, 5.2, far) * T.mix(1, 1.5, k); U.uBloomTV.value = (1 - k) * T.mix(.45, 1, T.smooth(3.5, 6.5, t));
-    U.uRed.value = 900 * T.roomLight(t) * T.mix(1, .2, U.uSky.value); U.uGlass.value = T.smooth(7.5, 17, T.camera(t).d);
+    U.uRed.value = 900 * T.roomLight(t) * T.mix(1, .2, U.uSky.value); U.uGlass.value = 1 - T.smooth(6.6, 12.5, T.camera(t).d);
   }
 
   function render(frame, S, o = {}) {
@@ -127,7 +129,7 @@ export async function createFilm(canvas, W, H) {
       if (cityOn && d0 > 14) { U.uRes.value.set(refl.width, refl.height); R.setRenderTarget(refl); R.setClearColor(0, 0); R.clear(true, true, false); R.render(city.mirror, cam); // reflet étiré verticalement par l'asphalte
         for (const [src, dst, r] of [[refl, reflB[0], .0045], [reflB[0], reflB[1], .0135]]) { streakM.uniforms.t.value = src.texture; streakM.uniforms.r.value = r; pass(streakM, dst); } }
       U.uRes.value.set(W, H); R.setRenderTarget(main); R.setClearColor(0, 0); R.clear(true, true, false);
-      R.render(room.group, cam); if (cityOn) { R.render(city.main, cam); R.render(room.glass, cam); }
+      R.render(room.group, cam); if (cityOn) R.render(city.main, cam); if (d0 > T.GLASS_Z + .02) { setCam(ts, rr, r2, null); U.uLens.value = lr; R.render(room.glass, cam); } // flou calculé, donc sans grain
       addM.uniforms.w.value = 1 / S; pass(addM, acc);
     }
     pass(copyM, accH);

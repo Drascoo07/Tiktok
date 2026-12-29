@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { COMMON, SKY_FRAG } from './glsl.js';
-import { rng, waveTime, CUES, WIN, FLOOR_Y, WINDOW_Z, clamp, smooth, mix } from './timeline.js';
+import { rng, waveTime, CUES, MOON, WIN, FLOOR_Y, WINDOW_Z, clamp, smooth, mix } from './timeline.js';
 
 const G3 = THREE.GLSL3;
 const f = x => Number(x).toFixed(5);
@@ -134,7 +134,24 @@ out vec3 vW; out vec3 vL; flat out vec3 vN; flat out vec4 fA,fB,fC,fD,fE;
 void main(){ vL=vec3(position.x*iB.x,position.y*iB.y,position.z*iB.z); vW=vL+iA.xyz; vN=normal; fA=iA;fB=iB;fC=iC;fD=iD;fE=iE;
   gl_Position=projectionMatrix*viewMatrix*vec4(vW.x,vW.y*uFlip,vW.z,1.); }`;
 
-const CITY_FRAG = COMMON + /* glsl */`
+// Ombres portées de la lune : une seule carte, calculée une fois, la ville ne bouge pas.
+export const MOON_C = [-20, 0, -130], MOON_H = 640;
+const MU = (() => { const [x, y, z] = MOON, r = [z, 0, -x], l = Math.hypot(...r), R = r.map(a => a / l); return { R, U: [y * R[2] - z * R[1], z * R[0] - x * R[2], x * R[1] - y * R[0]] }; })();
+const V3 = a => `vec3(${a.map(f).join(',')})`;
+const MOON_GLSL = /* glsl */`
+uniform sampler2D tMoon;
+vec3 moonP(vec3 P){ vec3 q=P-${V3(MOON_C)}; return vec3(vec2(dot(q,${V3(MU.R)}),dot(q,${V3(MU.U)}))/${f(MOON_H)}*.5+.5,dot(q,MOOND)); }
+// nuages qui passent : la lumière respire, l'immeuble principal reste en retrait
+float cloudSh(vec3 P){ vec2 p=P.xz-MOOND.xz/MOOND.y*P.y; float n=fbm(p*.0042+vec2(uT*.075,uT*.022)+vec2(4.1,1.7)); float hero=exp(-(P.x*P.x/900.+(P.z-2.)*(P.z-2.)/700.)); return .27*mix(.18,1.32,smoothstep(.34,.64,n))*(1.-.42*hero); }
+float moonRaw(vec3 P,vec3 N);
+float moonSh(vec3 P,vec3 N){ return uMoon<.002?0.:moonRaw(P,N)*cloudSh(P); }
+float moonRaw(vec3 P,vec3 N){
+  vec3 q=moonP(P+N*.45); vec2 e=abs(q.xy-.5); float far=smoothstep(6.,70.,P.y)*.8; float in_=1.-smoothstep(.46,.495,max(e.x,e.y)); if(in_<=0.) return far;
+  float j=hash(int(gl_FragCoord.x),int(gl_FragCoord.y),int(uSeed),19)*6.283, r=0.;
+  for(int i=0;i<3;i++){ float a=j+float(i)*2.094; r+=step(texture(tMoon,q.xy+vec2(cos(a),sin(a))*(.5+.6*float(i))/4096.).r,q.z+.35); }
+  return mix(far,r/3.,in_); }
+`;
+const CITY_FRAG = COMMON + MOON_GLSL + /* glsl */`
 in vec3 vW; in vec3 vL; flat in vec3 vN; flat in vec4 fA,fB,fC,fD,fE;
 layout(location=0) out vec4 o;
 float I1(float x,float a,float b){ return floor(x)*(b-a)+clamp(fract(x)-a,0.,b-a); }
@@ -177,14 +194,17 @@ void main(){
     // éclairage technique et verrières, quelques toits seulement
     if(part==0 && hash(seed,9,1,4)<.26){ vec2 c=(vec2(hash(seed,1,5,1),hash(seed,3,5,1))-.5)*fB.xz*.6; float r2=dot(vL.xz-c,vL.xz-c);
       col+=LAMP*.55*exp(-r2/(18.+40.*hash(seed,8,8,1)))*gr*dying(dt-.12,0)*.5; }
-    col+=redOn(vW,N)*.10;
+    float ms=moonSh(vW,N); float pud=smoothstep(.50,.66,fbm(p*.11+float(seed)*.37));
+    col+=MOONC*uMoon*ms*MOOND.y*(.085+.07*hash(seed,2,2,2))*gr*seam*.62+MOONC*uMoon*ms*par*.030;
+    col+=mix(vec3(.075,.070,.065)*uSky*.35,MOONC*.030,uMoon)*pud*(.05+.95*pow(1.-sat(V.y),4.)); // flaques : elles rendent le ciel
+    col+=redOn(vW,N)*.05;
     o=vec4(haze(col,vW),0.); return;
   }
   bool sx=abs(N.x)>.5; float W=sx?fB.z:fB.x; float u=(sx?vL.z:vL.x)+.5*W; float v=vL.y; int face=sx?(N.x>0.?0:1):(N.z>0.?2:3);
   vec3 Tn=sx?vec3(0.,0.,1.):vec3(1.,0.,0.);
   if(part==1){                                  // édicules techniques
-    float gr=.8+.4*hash(int(u*1.4),int(v*2.2),seed,face); float lou=.75+.25*step(.5,fract(v*3.));
-    col=amb*alb*ao*gr*lou*(1.1+.4*N.z)+redOn(vW,N)*alb; o=vec4(haze(col,vW),0.); return;
+    float gr=.78+.34*noise(vec2(u*.9,v*.35)+float(seed%41)); float lw=fwidth(v*3.2); float lou=mix(1.,.80+.36*smoothstep(.1,.9,fract(v*3.2)),step(.45,hash(seed,4,4,face))*smoothstep(.6,.2,lw));
+    col=amb*alb*ao*gr*lou*(1.1+.4*N.z)+redOn(vW,N)*alb*.6+MOONC*uMoon*moonSh(vW,N)*max(dot(N,MOOND),0.)*alb*gr*lou*.75; o=vec4(haze(col,vW),0.); return;
   }
   float fh=fC.x, nM=max(1.,floor(W/fC.y+.5)), mw=W/nM; float nF=max(1.,floor(fB.y/fh)); fh=fB.y/nF;
   float a=.2,b=.8,c=.28,d=.82;                  // embrasure par type
@@ -208,6 +228,7 @@ void main(){
   if(isHero&&face==2&&iv>=27&&iv<=29&&iu>=2&&iu<=4) on*=step(.55,h);
   // extinction : le bâtiment, puis l'étage, puis la fenêtre
   float jit=.30*hash(iv,seed,31,2)+.20*hash(iu,iv,seed,face+13); if(hash(iu,iv,seed,face+21)<.03) jit+=.35+.35*h;
+  if(isHero&&jit>.6) jit=(iu==3?${f(CUES.last[2])}:iu==0?${f(CUES.last[1])}:${f(CUES.last[0])})-tOff;
   float life=dying(dt-jit*step(3.95,tOff),kind==2&&h<.6?2:kind);
   vec3 wc=mix(WARM,COOL,sat(tp)); if(kind==1&&dt>jit) wc*=vec3(1.,.72,.42);
   vec3 lit=wc*br*fD.x*1.8; bool home=type==1||type==4||type==5||type==7||type==8;
@@ -231,19 +252,34 @@ void main(){
   vec3 Rr=reflect(-V,normalize(N+jn)); float az=atan(Rr.x,Rr.z)*22.; float sk=-.02+.20*hash(int(floor(az)),3,5,7)*(.5+.5*hash(int(floor(az*.4)),3,5,8)); float up=smoothstep(sk-.012,sk+.012,Rr.y);
   float cityR=.5+.9*noise(vec2(Rr.x*9.+Rr.z*7.,Rr.y*22.)+float(seed%97)); 
   vec3 env=mix(vec3(.085,.078,.070)*cityR*live,vec3(.075,.070,.065)*uSky,up)+vec3(.0110,.0121,.0141)*(.35+1.5*up*exp(-max(Rr.y,0.)*1.5));
+  { vec2 gc=vec2(atan(Rr.x,Rr.z)*46.,Rr.y*74.); int gx=int(floor(gc.x)),gy=int(floor(gc.y)); float gh=hash(gx,gy,seed,60); vec2 gf=fract(gc); float blk=hash(gx/3,gy/5,7,61);
+    float dotw=smoothstep(.05,.22,gf.x)*smoothstep(.95,.78,gf.x)*smoothstep(.12,.30,gf.y)*smoothstep(.88,.70,gf.y);
+    env+=mix(WARM,COOL,hash(gx/3,gy/5,7,62))*dotw*step(.60,gh)*step(.30,blk)*(.10+.80*gh*blk)*live*(1.-up)*smoothstep(-.95,-.25,Rr.y); }
+  env+=MOONC*uMoon*mix(.006*cityR,.014+.040*smoothstep(.35,.75,fbm(Rr.xz/(abs(Rr.y)+.18)*1.6+3.)),up);
+  float mdif=max(dot(N,MOOND),0.), ms=mdif>0.?moonSh(vW,N):0.; vec3 ML=MOONC*uMoon*ms*mdif;
+  env+=MOONC*uMoon*ms*1.6*pow(sat(dot(Rr,MOOND)),26.);
   vec3 glass=env*fr*1.6+vec3(.0016)+(home?vec3(.0026,.0028,.0031)*(.8+.22*sin(fract(cu)*(38.+20.*h)+h*9.)+.12*sin(fract(cu)*91.+h*5.))*max(step(fract(cu),.12+.34*fract(h*7.)),step(1.-.12-.34*fract(h*11.),fract(cu)))*step(.35,h)*smoothstep(.3,.1,wu):vec3(0.))+RED*uRed*.020*redMirror(vW,Rr,.018)*fr;
+  // profondeur des embrasures : la lune rasante découpe le tableau, le linteau et l'appui
+  float lt=dot(MOOND,Tn), rec=type==8?.30:type==5||type==1||type==7?.24:.14; float sW=rec*abs(lt)/max(mdif,.08), sH=rec*MOOND.y/max(mdif,.08);
+  float um=fract(cu)*mw, vm=fract(cv)*fh; float dj=lt<0.?um-a*mw:b*mw-um, dh=d*fh-vm; float px=max(wu*mw,.012); float inl=smoothstep(sW-px,sW+px,dj)*smoothstep(sH-px,sH+px,dh);
+  if(home&&wu<.4){ float cw=.12+.34*fract(h*7.), cw2=1.-.12-.34*fract(h*11.); float cm=step(.35,h)*max(step(fract(cu),cw),step(cw2,fract(cu))); float bl2=hash(iu,iv,seed,face+30)<.30?step(d-(d-c)*(.3+1.6*hash(iu,iv,seed,face+30)),fract(cv)):0.;
+    float fold=.72+.28*sin(fract(cu)*(38.+20.*h)+h*9.)+.10*sin(fract(cu)*91.+h*5.); glass+=max(cm*fold,bl2*(.72+.18*sin(vm*70.)*smoothstep(.02,.005,wv*fh)))*(ML*inl*.30+MOONC*uMoon*.0011); 
+    glass*=1.-.55*cover((fract(cu)-a)/(b-a),wu/(b-a),.488,.512); }
   // maçonnerie
   float street=exp(-vW.y/11.)*(abs(vW.x)<26.?1.5:1.); 
   vec3 sl=LAMP*.62*street*live+LAMP*.045*exp(-vW.y/60.)*live;
   float tex=.86+.28*noise(vec2(u*.6,v*.18)+float(seed%53)); if(wu<.2) tex*=.90+.2*noise(vec2(u*9.,v*9.));
   float ed=1.; if(type==4||type==3||type==8) ed=1.+.55*cover(cv,wv,0.,.07);
-  vec3 wall=(amb*ao*(.80+.18*N.z+.42*max(N.x,0.)-.22*max(-N.x,0.))+sl)*alb*tex*ed*1.7+redOn(vW,N)*max(alb,.09)*tex*ed;
+  vec3 wall=(amb*ao*(.80+.18*N.z+.42*max(N.x,0.)-.22*max(-N.x,0.))+sl)*alb*tex*ed*1.7+redOn(vW,N)*max(alb,.09)*tex*ed*.6;
+  if(uMoon>.002){ float fine=1.; if(wu<.12){ float st=noise(vec2(u*5.3,v*.32)+float(seed%31)); fine=.80+.30*st+.16*(noise(vec2(u*21.,v*19.))-.5); }
+    float lit2=1.+.0*lt; float sill=cover(cv,wv,c-.035,c)*cover(cu,wu,a-.02,b+.02), jamb=lt<0.?cover(cu,wu,b,b+.035/mw*1.6):cover(cu,wu,a-.035/mw*1.6,a), dark=lt<0.?cover(cu,wu,a-.05/mw,a):cover(cu,wu,b,b+.05/mw);
+    wall+=ML*max(alb,.05)*tex*ed*fine*1.55*lit2*(1.-.55*dark)+ML*(.10*sill+.16*jamb*cover(cv,wv,c,d))*step(wu,.5); if(wu<.12) wall*=mix(1.,fine,.6); }
   if(isHero&&face==2){ vec2 g=vec2(max(abs(vW.x)-1.6,0.),max(abs(vW.y-96.57)-1.23,0.)); wall+=RED*uRed*.000022*exp(-length(g)*1.3)*tex; }
   float joint=1.-.35*cover(cu,wu,0.,.012)*step(wu,.5); wall*=joint;
   col=mix(wall,glass+lit*onA*life*(1.-fr*.6),win);
   if(type==6||type==2) { // arêtes lumineuses discrètes
     float e=min(u,W-u); float ew=max(fwidth(u),.05); float ln=(1.-smoothstep(.16,.16+ew,e))*min(1.,.2/ew)*step(.86,hash(seed,6,6,6))*step(vW.z,300.); col+=mix(LAMP,COOL,.5)*1.1*ln*dying(dt,0); }
-  if(fD.z>0.){ float ct=fB.y-v; float k=smoothstep(11.5,10.5,ct)*(.70+.30*cover(cu,wu,.12,.88)); col=mix(col,mix(COOL,vec3(.9),.4)*2.1*fD.z*dying(dt,2),k*.92); }
+  if(fD.z>0.){ float ct=fB.y-v; float k=smoothstep(11.5,10.5,ct)*(.35+.65*cover(cu,wu,.18,.82)); float ug=.22+.78*pow(sat((ct)/11.),1.6); col=mix(col,mix(COOL,vec3(.9),.4)*1.15*ug*fD.z*dying(dt,2),k*.92); }
   if(shop){ float su=u/6.5; int k=int(floor(su)); float hh=hash(k,seed,face,50); float sw=cover(su,fwidth(su),.05,.95)*smoothstep(.5,.9,v)*(1.-smoothstep(3.6,4.1,v)); col=mix(col,mix(WARM,COOL,hash(k,seed,face,51))*(.5+2.2*hh*hh)*step(.32,hh)*dying(dt-.1*hh,2),sw); }
   o=vec4(haze(col,vW),0.);
 }`;
@@ -256,7 +292,7 @@ function groundMaps(xs, zs) {
   return { tx: make(xs, -2400, 2400), tz: make(zs, -5300, 800) };
 }
 const GROUND_VERT = COMMON + `uniform mat4 projectionMatrix, viewMatrix; in vec3 position; out vec3 vW; void main(){ vW=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`;
-const GROUND_FRAG = COMMON + /* glsl */`
+const GROUND_FRAG = COMMON + MOON_GLSL + /* glsl */`
 in vec3 vW; layout(location=0) out vec4 o; uniform sampler2D tX,tZ,tRefl,tReflB; uniform float uReflOn;
 float box(float x,float a,float b){ float w=max(fwidth(x),1e-4); return clamp((min(x+.5*w,b)-max(x-.5*w,a))/w,0.,1.); }
 vec2 fet(sampler2D t,float p,float lo,float n){ float q=clamp(p-lo-.5,0.,n-1.001); int i=int(q); vec2 a=texelFetch(t,ivec2(i,0),0).xy,b=texelFetch(t,ivec2(i+1,0),0).xy; return vec2(mix(a.x,b.x,fract(q)),a.y); }
@@ -276,7 +312,7 @@ void main(){
   if(ave){ for(int s=-1;s<=1;s+=2) for(int i=0;i<2;i++){ float lz=(floor(p.y/27.)+float(i))*27.; vec2 q=vec2(p.x-float(s)*13.6,p.y-lz); float r2=dot(q,q)+64.; float on=1.-step(waveT(0.,lz)+.10*hash(int(lz),s,3,1),uT); E+=LAMP*on*640./(r2*sqrt(r2)); } }
   else { float s=min(ex.x,ez.x); float along=ex.x<ez.x?p.y:p.x; E+=LAMP*live*(.55+.45*cos(along*2.*PI/31.))*.62*exp(-max(s,0.)*.22); }
   vec3 amb=vec3(.034,.031,.028)*uSky+vec3(.0180,.0197,.0228);
-  vec3 col=alb*(E*.9+amb*.8)+redOn(vW,vec3(0.,1.,0.))*alb*1.5;
+  vec3 col=alb*(E*.9+amb*.8)+redOn(vW,vec3(0.,1.,0.))*alb*1.2+MOONC*uMoon*moonSh(vW,vec3(0.,1.,0.))*MOOND.y*alb*1.25;
   // reflet : flaques nettes, asphalte brillant étiré verticalement
   float wet=smoothstep(.36,.60,n)*road; vec2 uv=gl_FragCoord.xy/uRes; vec3 rf=vec3(0.);
   if(uReflOn>.5&&D<1800.){ vec2 rip=vec2((n2-.5)*.006,(noise(p*vec2(1.7,.5))-.5)*.010)*min(1.,140./D); vec3 s0=textureLod(tRefl,uv+rip*.5,0.).rgb,s1=textureLod(tReflB,uv+rip,0.).rgb; rf=mix(s1,min(s0,vec3(5.))*.55+s1*.45,wet*.8); }
@@ -362,5 +398,7 @@ export function buildCityScenes(U, reflTex) {
   const cg = inst({ index: null, attributes: body.attributes });
   add(main, cg, mat(CAR_VERT, CAR_FRAG, { ...uMain, uDrive: U.uDrive }, { side: THREE.DoubleSide }), 1);
   add(main, inst(q), mat(POOL_VERT, POOL_FRAG, { ...uMain, uDrive: U.uDrive }, { ...additive, side: THREE.DoubleSide }), 5);
-  return { main, mirror, camM, count: data.count, lights: n, cars: nc, cityMain, ground, spMain };
+  const moonScene = new THREE.Scene(); moonScene.matrixWorldAutoUpdate = false;
+  add(moonScene, data.geometry, mat(`precision highp float; in vec3 position; in vec4 iA,iB; out float vD; void main(){ vec3 q=position*iB.xyz+iA.xyz-${V3(MOON_C)}; vD=dot(q,${V3(MOON)}); gl_Position=vec4(dot(q,${V3(MU.R)})/${f(MOON_H)},dot(q,${V3(MU.U)})/${f(MOON_H)},-vD/3000.,1.); }`, `precision highp float; in float vD; layout(location=0) out vec4 o; void main(){ o=vec4(vD); }`, {}, { side: THREE.DoubleSide }));
+  return { moonScene, main, mirror, camM, count: data.count, lights: n, cars: nc, cityMain, ground, spMain };
 }

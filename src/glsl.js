@@ -1,4 +1,4 @@
-import { CUES, WAVE_REF_Z, WIN, SCREEN, WINDOW_Z } from './timeline.js';
+import { CUES, WAVE_REF_Z, WIN, SCREEN, WINDOW_Z, MOON } from './timeline.js';
 const f = x => Number(x).toFixed(5);
 
 // Bibliothèque GLSL commune à tous les matériaux.
@@ -8,12 +8,15 @@ uniform float uT;          // temps du sous-échantillon (s)
 uniform vec3  uCam;        // caméra (ou caméra miroir)
 uniform float uSky;        // lueur du ciel 0..1
 uniform float uRed;        // puissance de la fenêtre rouge
+uniform float uMoon;       // clair de lune 0..1
 uniform float uSeed;       // indice du sous-échantillon
 uniform vec2  uRes;
 const float PI = 3.14159265;
 const vec3 WARM = vec3(.900,.640,.385);
 const vec3 COOL = vec3(.690,.776,.880);
 const vec3 LAMP = vec3(.940,.755,.545);
+const vec3 MOONC = vec3(.905,.950,1.);
+const vec3 MOOND = vec3(${MOON.map(f).join(',')});
 const vec3 RED  = vec3(.7835,.00273,.00700);
 
 uint pcg(uint v){ uint s=v*747796405u+2891336453u; uint w=((s>>((s>>28u)+4u))^s)*277803737u; return (w>>22u)^w; }
@@ -41,7 +44,7 @@ float dying(float dt,int kind){
 // Brume basse : elle ne brille que là où la ville est encore allumée.
 vec3 hazeColor(vec3 P){
   float lit=.6*alive(P.x,P.z)+.4*alive(P.x*.4,mix(uCam.z,P.z,.4));
-  return vec3(.0074,.0082,.0096)+lit*vec3(.108,.100,.094);
+  return vec3(.0074,.0082,.0096)*(1.-.35*uMoon)+vec3(.0040,.0045,.0052)*uMoon+lit*vec3(.108,.100,.094);
 }
 vec3 haze(vec3 c,vec3 P){
   vec3 r=P-uCam; float D=length(r);
@@ -82,6 +85,7 @@ void main(){
   vec2 uv=d.xz/(max(y,0.)+.10)*1.15; float n=fbm(uv+vec2(3.1,uT*.012)); float n2=fbm(uv*2.7-1.3);
   float cl=smoothstep(.36,.78,n*.72+n2*.28);
   c+=cl*mix(vec3(.0030,.0033,.0039),vec3(.046,.044,.043),uSky)*exp(-max(y,0.)*2.6)*smoothstep(-.01,.10,y);
+  c+=MOONC*uMoon*(.0020+.020*cl*cl+.003*cl)*exp(-max(y,0.)*1.5)*smoothstep(-.01,.12,y);
   c=mix(hz,c,smoothstep(-.012,.055,y));
   o=vec4(c,0.);
 }`;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { COMMON } from './glsl.js';
-import { SCREEN, FLOOR_Y, CEIL_Y, WINDOW_Z, WIN, rng } from './timeline.js';
+import { SCREEN, FLOOR_Y, CEIL_Y, WINDOW_Z, GLASS_Z, WIN, rng } from './timeline.js';
 const f = x => Number(x).toFixed(5);
 
 const VERT = COMMON + `uniform mat4 projectionMatrix, viewMatrix; in vec3 position, normal; in vec2 uv; out vec3 vW, vN; out vec2 vUv; void main(){ vW=position; vN=normal; vUv=uv; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`;
@@ -67,15 +67,23 @@ void main(){ // alpha = part de rouge de marque exact, restitué tel quel après
   // le champ rouge s'éteint des bords vers les lettres ; les lettres, elles, ne bougent pas
   float k=uReveal; float field=pow(1.-k,1.9)*exp(-dst*mix(0.,15.,k*(2.-k)));
   vec2 e=vec2(${f(SCREEN.w / 2 - 0.007)},${f(SCREEN.h / 2 - 0.007)})-abs(q); field*=smoothstep(0.,.0015,min(e.x,e.y))*(1.-.16*smoothstep(.30,1.1,length(q/vec2(.83,.467))));
-  float a=max(field,logo*smoothstep(0.,.02,k+step(.5,field))); a=max(a,logo*step(.001,k)); o=vec4(RED*a*uLum*uBloomTV+vec3(.0006),a); }`;
+  float a=mix(field,max(field,1.),logo*smoothstep(0.,.16,k)); /* avant l'impact, rien ne trahit les lettres */ o=vec4(RED*a*uLum*uBloomTV+vec3(.0006),a); }`;
 
+// Vitre après la pluie. Chaque goutte est une petite lentille : elle renvoie l'écran à l'envers.
 const GLASS_FRAG = COMMON + /* glsl */`
-in vec3 vW; layout(location=0) out vec4 o; uniform float uLum,uGlass;
-void main(){ vec3 V=normalize(uCam-vW); vec2 p=vW.xy; vec3 c=vec3(0.);
-  // gouttes de pluie : elles accrochent le rouge de l'écran
-  for(int k=0;k<3;k++){ float s=k==0?.014:k==1?.024:.046; vec2 g=p/s+float(k)*13.7; vec2 i=floor(g); float h=hash2(i); if(h<(k==0?.22:k==1?.12:.05)){ vec2 c2=vec2(hash2(i+31.),hash2(i+57.))*.6+.2; vec2 d=(fract(g)-c2)*vec2(1.,.82+.3*h); float r=.10+.16*hash2(i+91.); float l=length(d); float m=1.-smoothstep(r*.8,r,l); float rim=smoothstep(.25,1.,l/r)*m; float up=smoothstep(.3,-1.,d.y/r); c+=RED*uLum*(.010*rim+.030*up*m*m)+vec3(.010)*rim*(.25+uSky); } }
-  float fr=.04+.9*pow(1.-abs(V.z),5.); float sm=fbm(p*vec2(1.2,.35)+3.); c+=(vec3(.012,.0125,.0135)+vec3(.07)*uSky)*fr*(1.+sm);
-  o=vec4(c*uGlass,0.); }`;
+in vec3 vW; layout(location=0) out vec4 o; uniform float uLum,uGlass,uBloomTV,uLens;
+vec3 through(vec3 d){ // ce que voit la goutte dans la chambre
+  float t=(${f(SCREEN.z)}-vW.z)/min(d.z,-.05); vec3 q=vW+d*t; vec2 e=abs(q.xy-vec2(${f(SCREEN.x)},${f(SCREEN.y)}))-vec2(${f(SCREEN.w / 2)},${f(SCREEN.h / 2)}); float s=1.-smoothstep(-.03,.05,max(e.x,e.y));
+  float fl=smoothstep(95.9,95.0,q.y)*smoothstep(2.6,.4,abs(q.x)), ce=smoothstep(97.6,98.4,q.y); return RED*uLum*(s*uBloomTV*.62+.050*fl+.045*ce+.006); }
+void main(){ vec3 I=normalize(vW-uCam); vec2 p=vW.xy; vec3 c=vec3(0.); float cov=0.;
+  float z=uCam.z-vW.z, F=uCam.z-${f(SCREEN.z)}, coc=uLens*max(0.,1.-z/F); // rayon du flou de mise au point, ramené au plan de la vitre
+  if(uGlass>.001) for(int k=0;k<3;k++){ float s=k==0?.024:k==1?.052:.118, pr=k==0?.20:k==1?.32:.34; vec2 g=p/s+float(k)*13.7+21.3; g.y+=.37*floor(g.x); vec2 i=floor(g); float h=hash2(i+float(k)*7.);
+    if(h<pr){ float r=s*((k==0?.045:.055)+.075*pow(hash2(i+91.),1.6)), R=min(r+coc,s*.46), soft=clamp(coc/r,0.,8.); vec2 c2=mix(vec2(R/s),vec2(1.-R/s),vec2(hash2(i+31.),hash2(i+57.))); vec2 d=(fract(g)-c2)*s*vec2(1.,mix(.80+.35*h/pr,1.,sat(soft))); float l=length(d)/R; float w=max(fwidth(l),mix(.05,.16,sat(soft)));
+      float m=(1.-smoothstep(1.-w,1.+w*.2,l))*uGlass; if(m>0.){ float op=min(1.,1.25*(r*r)/(coc*coc+1e-9)); vec2 n=d/r; float bk=smoothstep(.15,.75,soft); vec3 cc=vec3(0.);
+        if(bk<1.){ vec3 dir=normalize(I+vec3(-n*(.55+.75*dot(n,n)),0.)); cc=through(dir)*(1.-.75*smoothstep(.72,1.,l))+MOONC*uMoon*.05*smoothstep(.30,.0,length(n-vec2(-.42,.46))); }
+        vec3 mean=RED*uLum*uBloomTV*(.085+.05*h/pr)*(.80+.35*smoothstep(.55,.95,l)); cc=mix(cc,mean,bk); m*=mix(1.,op,bk); c=c*(1.-m)+cc*m; cov=1.-(1.-cov)*(1.-m); } } }
+  float fr=.04+.9*pow(1.-abs(I.z),5.); float sm=fbm(p*vec2(1.2,.35)+3.); vec3 rf=(vec3(.012,.0125,.0135)*(1.+uMoon)+vec3(.07)*uSky)*fr*(1.+sm);
+  o=vec4(c+rf*(1.-cov),cov); }`;
 
 export function buildRoom(U) {
   const group = new THREE.Scene(), solid = new THREE.Scene(), glass = new THREE.Scene();
@@ -145,7 +153,7 @@ export function buildRoom(U) {
   add(mergeGeometries([box(.03, .78, .58, -X + .016, 96.62, 2.5)]), M('#26231f', 0, .2, .04), false); add(box(.034, .68, .48, -X + .016, 96.62, 2.5), M('#a8a297', 2, .3, .03), false);
 
   // vitre
-  const gp = new THREE.PlaneGeometry(3.1, 2.36); gp.translate(0, 96.575, WINDOW_Z - .13);
-  const gm = new THREE.Mesh(gp, mat(GLASS_FRAG, { uGlass: U.uGlass }, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })); gm.frustumCulled = false; glass.add(gm);
+  const gp = new THREE.PlaneGeometry(3.1, 2.36); gp.translate(0, 96.575, GLASS_Z);
+  const gm = new THREE.Mesh(gp, mat(GLASS_FRAG, { uGlass: U.uGlass, uBloomTV: U.uBloomTV, uLens: U.uLens }, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor })); gm.frustumCulled = false; glass.add(gm);
   return { group, solid, glass };
 }
