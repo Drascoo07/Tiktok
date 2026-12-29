@@ -6,7 +6,7 @@ float lum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }`;
 
 // 1. Réunit le monde A, le monde B vu par le portail, les effets, l'air éclairé et les ondes de choc.
 export const BASE = T + `
-uniform sampler2D A, mA, B, mB, FX; uniform float aB, eA, eB, cA, cB, fumA, fumB, asp, foc, dens, zoom, flou, jeu; uniform vec2 ctr, ondeC[2]; uniform vec4 onde[2]; uniform vec3 cam, X, Y, Z, lum0, lumC; uniform float add, vide_; uniform vec3 addC;
+uniform sampler2D A, mA, B, mB, FX; uniform float aB, eA, eB, cA, cB, fumA, fumB, asp, foc, dens, zoom, flou, jeu; uniform vec2 ctr, ondeC[2]; uniform vec4 onde[2]; uniform vec3 cam, X, Y, Z, lum0, lumC; uniform float add, addB, vide_; uniform vec3 addC;
 vec3 monde(sampler2D t, vec2 p, float e, float c, out float a){ vec4 v = texture(t, vec2(p.x, 1. - p.y)); a = v.a; vec3 k = v.rgb * e; float l = max(k.r, max(k.g, k.b)); return l > 1e-6 ? k * pow(l / .45, c - 1.) : k; }
 vec3 lit(vec2 p){ float a, b; vec3 k = vide_ > .5 ? vec3(0.) : monde(A, p, eA, cA, a); if(vide_ > .5) a = 1.; if(aB > .5 && a < .999) k += (1. - a) * monde(B, p, eB, cB, b); return k + texture(FX, p).rgb; }
 void main(){
@@ -15,7 +15,7 @@ void main(){
   vec3 c = vec3(0.);
   if(zoom > .0005){ float s = 0.; for(int i = 0; i < 14; i++){ float t = (float(i) + h12(gl_FragCoord.xy + jeu)) / 14.; float w = 1. - .5 * t; c += lit(ctr + (p - ctr) * (1. - zoom * t)) * w; s += w; } c /= s; } else c = lit(p);
   vec2 s = (uv * 2. - 1.) * vec2(asp, 1.); vec3 rd = normalize(X * s.x + Y * s.y - Z * foc), L = lum0 - cam; float D = vide_ > .5 ? 400. : texture(mA, vec2(uv.x, 1. - uv.y)).r * fumA; if(D > fumA * .985) D = fumA * 2.;
-  float b = dot(rd, L), h = sqrt(max(dot(L, L) - b * b, 0.) + .02), air = (atan((D - b) / h) + atan(b / h)) / h; c += lumC * air * dens; c *= 1. + eclat; c += add * (addC * .22 + vec3(1., .96, .88) * 9. * exp(-dot(s, s) * 3.2));
+  float b = dot(rd, L), h = sqrt(max(dot(L, L) - b * b, 0.) + .02), air = (atan((D - b) / h) + atan(b / h)) / h; c += lumC * air * dens; c *= 1. + eclat; c += add * (addC * mix(1., .22, addB) + addB * vec3(1., .96, .88) * 9. * exp(-dot(s, s) * 3.2));
   o = vec4(max(c, 0.), 1.); }`;
 // 2. Réductions et remontées de l'éblouissement
 export const BAS = T + `uniform sampler2D t; uniform vec2 px; uniform float seuil; void main(){ vec3 c = vec3(0.); float s = 0.; for(int y = -1; y <= 2; y++) for(int x = -1; x <= 2; x++){ vec2 q = vec2(x, y) - .5; float w = exp(-dot(q, q) * .42); vec3 k = texture(t, uv + q * px).rgb; if(seuil > 0.){ float l = max(k.r, max(k.g, k.b)); w /= 1. + l * .25; k *= smoothstep(0., seuil, l); } c += k * w; s += w; } o = vec4(c / s, 1.); }`;

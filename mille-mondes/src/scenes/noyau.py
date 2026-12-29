@@ -52,8 +52,13 @@ def camera(cam, f):
 def lots(construit, f, **kw):
     """Construit la géométrie et calcule la vitesse exacte de chaque sommet (unités par seconde)."""
     A, B, C = construit(f), construit(f - OBT / 2), construit(f + OBT / 2)
-    for a, b, c in zip(A, B, C):
-        v = (c.V - b.V) / OBT * IPS if b.V.shape == c.V.shape == a.V.shape else None; objet(a, v, **getattr(a, 'vis', {}))
+    def range_(L):      # appariement par nom et rang : un objet qui apparaît ne décale pas les autres
+        d, n = {}, {}
+        for x in L: n[x.nom] = n.get(x.nom, -1) + 1; d[x.nom, n[x.nom]] = x
+        return d
+    B, C = range_(B), range_(C)
+    for cle, a in range_(A).items():
+        b, c = B.get(cle), C.get(cle); v = (c.V - b.V) / OBT * IPS if b is not None and c is not None and b.V.shape == c.V.shape == a.V.shape else None; objet(a, v, **getattr(a, 'vis', {}))
 
 def reglages(W, ech, brume_max=100., noir=True):
     s = bpy.context.scene; r, c = s.render, s.cycles; r.resolution_x, r.resolution_y, r.resolution_percentage = W, W * 16 // 9, 100; c.device = 'CPU'; c.samples = ech; c.use_adaptive_sampling = False; c.use_light_tree = True; c.sampling_pattern = 'BLUE_NOISE'

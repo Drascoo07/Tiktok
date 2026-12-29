@@ -25,3 +25,13 @@ La v1 a été regardée image par image (planches de contact), pas seulement sur
 | 5 à 6 s | Les monolithes de la nuit d'eau étaient des silhouettes lisses, sans échelle | Ils deviennent un champ de **portes closes** : cadres gravés, pierre mouillée, rais de lumière qui filtrent. La grande porte porte cinq portails emboîtés qui s'allument en rouge quand la comète la frappe |
 | 7,2 s | L'éclair de l'explosion laissait une tache blanche sur un aplat jaune | Surexposition radiale : blanc brûlant au centre, traits dorés vers les bords |
 | 3,7 à 4,2 s | Les loquets de la bande-son tombaient après le verrouillage visible | Les instants des loquets sont exportés depuis la scène elle-même |
+
+## Troisième passe, sur la v2
+
+| Moment | Ce qui n'allait pas | Correction |
+|---|---|---|
+| 5,8 s | Le premier cadre de la grande porte bavait sur une image | Le moteur donnait à un objet nouveau la vitesse d'un autre : les objets sont maintenant appariés par leur nom |
+| 3,9 s | Les nervures du tunnel viraient au rose | Éclair de verrouillage moins blanc |
+| 2,5 s | Le choc rouge était devenu blanc après la refonte de l'éclair | Couleur d'éclair propre à chaque monde |
+| 10,5 à 11 s | Le climax saturait en rouge plat, sans volume | Lumière centrale coupée plus tôt, éclair des briques quatre fois plus doux |
+| 8,5 à 9,5 s | La goutte rouge ressemblait à un disque | Vrai métal rouge verni, qui reflète le monde autour |
