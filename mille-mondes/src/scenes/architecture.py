@@ -92,7 +92,7 @@ def scene(f, W, ech):
     ec((0, 20, 11), (0, 20.01, 0), 5, 60, 2.0, chaud); ec((0, 70, 14), (0, 30, 0), 26, 9, 5., froid); ec((2.5, -7, -5), (0, 20, 0), 8, 5, .8, chaud)
     ncam = cam(f)['pos'][1]; dans = float(doux(f, 108, 120))
     if dans > 0:   # deux lampes qui courent dans le tunnel et font briller les entonnoirs
-        for dy, w, q in ((8., 2400, (1, .10, .09)), (3.0, 420, (.8, .9, 1))): K.point((0, ncam + dy, 0), .5, w * dans * (1 - float(doux(ncam + dy, 40, 47))), q, reflet=False)
+        for dy, w, q in ((8., 2400, (1, .10, .09)), (3.0, 420, (.8, .9, 1))): K.point((0, ncam + dy, 0), .5, w * dans * (1 - float(doux(f, 132, 143.5))), q, reflet=False)
     port = float(doux(f, 122, 148))
     if port > 0: K.aire((0, YP - .3, 0), (0, 0, 0), GW * .9, GH * .9, 1500 * port, (.22, .62, .72))
     if f > 118:   # percée vers la nuit d'eau
