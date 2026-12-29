@@ -74,6 +74,7 @@ impact(T(150), .85, 110, 34, .35, .6); pose('impacts', lit('plonge', .6), T(150)
 pose('musique', nappe([Bb1, F2, D3, A3, C4], 1.36, lambda u: 420 + 700 * u, arc(.08, .10), .008, 5), T(150), 1.15, halle=.5)
 for f, n in ((156, A5), (163, F5), (168, D6)): pose('textures', cloche(n, 2., .7, 1.41), T(f), .07, g.uniform(-.7, .7), halle=1.)
 for f in (165, 180): pose('pouls', sub(.6, 96, 40, .04, .2, 1.5), T(f), .55)
+for q in range(5): pose('textures', lit('verre', .62 + .13 * q)[:int(.30 * SR)], T(173 + 1.1 * q), .13 + .02 * q, .5 * (-1) ** q, halle=.35)      # les cinq portails de la grande porte s'allument
 pose('textures', lit('verre', .45), T(173), .32, halle=.5); pose('souffles', souffle(.5, monte(300, 5200), cst(.45), lambda u: u ** 1.2 * (1 - u ** 8), 14), T(173), .42); pose('impacts', lit('portail', .42)[int(.05 * SR):int(1.0 * SR)], T(175), .42, halle=.35)
 # ── Monde 2 : la ville-machine
 impact(T(187), .72, 150, 41, .4, .25); vil = [D3, D4, A3, F4, D3, C4, A3, G4]
