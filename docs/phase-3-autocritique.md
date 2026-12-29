@@ -6,7 +6,7 @@ Revue de l'aperçu approuvé, image par image aux moments clés, puis par la mes
 
 - **Constat :** de 6 à 9,5 s, 90 % des pixels tenaient entre 12 et 38 sur 255. Sur un téléphone en plein jour, l'image se réduisait à un point rouge sur un écran noir.
 - **Correction :** quand la ville s'éteint, le clair de lune qu'elle éclipsait apparaît. Lumière rasante, ombres portées calculées (carte de 4 096 × 4 096), nuages qui dérivent, toits et vitres qui renvoient le ciel. Un nuage passe ensuite devant la lune pendant l'approche : le rouge prend le relais.
-- **Mesure :** la luminosité moyenne de ce passage monte de 20 à 30–43 sur 255, et les 5 % de pixels les plus clairs passent de 38 à 54–67.
+- **Mesure :** mesurée sur le film final entre 7 et 10 s, la luminosité moyenne passe de 19–21 à 33–39 sur 255. Les 5 % de pixels les plus clairs commencent à 50–67 au lieu de 32–39 (images 210, 240 et 270).
 
 ## 2. Réalisme : un immeuble éteint devenait une boîte grise
 

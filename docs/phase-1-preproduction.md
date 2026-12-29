@@ -128,7 +128,7 @@ Trajectoire et tailles à l’écran, calculées :
 | 7,5 s | 234 m | 31 px | 16 px |
 | 9 s | 47 m | 183 px | 84 px |
 | 10 s | 16 m | 785 px | 265 px |
-| 11 s | 5,5 m : **on traverse la vitre** (image 330) | hors cadre | 796 px |
+| 11 s | 5,4 m : **on traverse la vitre** (image 330) | hors cadre | 796 px |
 | 13 → 15 s | 4,7 m, fixe | hors cadre | 983 px |
 
 *Valeurs relevées sur la caméra réelle de la phase 2.*
