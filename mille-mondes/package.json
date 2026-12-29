@@ -1,0 +1,13 @@
+{
+  "name": "un-clic-des-milliers-de-mondes",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Film conceptuel de 15 s en 3D : Blender Cycles pour les mondes, Three.js et GLSL pour la lumière, les effets et la typographie",
+  "type": "module",
+  "scripts": {
+    "image": "node scripts/composite.mjs",
+    "previz": "node scripts/composite.mjs 0-449 --largeur=360 --out=renders/comp-360",
+    "final": "node scripts/composite.mjs 0-449 --largeur=1080 --out=renders/comp-1080"
+  },
+  "dependencies": { "three": "0.188.0" }
+}

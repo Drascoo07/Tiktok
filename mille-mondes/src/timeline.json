@@ -1,0 +1,11 @@
+{
+  "ips": 30, "images": 450, "largeur": 1080, "hauteur": 1920, "bpm": 120,
+  "mondes": [["architecture", 0, 150], ["nuit_d_eau", 150, 187], ["ville_machine", 187, 217], ["instant", 217, 255], ["reve_liquide", 255, 285], ["convergence", 285, 361], ["fond", 361, 450]],
+  "evenements": [
+    {"image": 1, "nom": "naissance du point"}, {"image": 15, "nom": "clic"}, {"image": 18, "nom": "filaments"}, {"image": 30, "nom": "les carreaux naissent"},
+    {"image": 75, "nom": "onde rouge"}, {"image": 100, "nom": "suspension"}, {"image": 105, "nom": "verrouillage du tunnel"}, {"image": 120, "nom": "accélération"},
+    {"image": 150, "nom": "nuit d'eau"}, {"image": 173, "nom": "la fente"}, {"image": 187, "nom": "ville-machine"}, {"image": 217, "nom": "explosion"}, {"image": 225, "nom": "le temps se fige"},
+    {"image": 243, "nom": "le temps repart"}, {"image": 255, "nom": "rêve liquide"}, {"image": 285, "nom": "arrêt brutal"}, {"image": 300, "nom": "les murs"}, {"image": 345, "nom": "recul"},
+    {"image": 360, "nom": "logo"}, {"image": 375, "nom": "un clic"}, {"image": 390, "nom": "des milliers de mondes"}, {"image": 412, "nom": "signature fixe"}
+  ]
+}
