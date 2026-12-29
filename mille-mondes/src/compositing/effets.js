@@ -19,7 +19,12 @@ export function particules(nom, M, f, out) {
   } else if (nom === 'ville_machine') { air(700, [11, 34, 17], i => h(i, 7) < .6 ? [.12, .72, 1] : h(i, 7) < .9 ? [.42, .18, 1] : [1, .1, .12], 1.5, .016, [0, -.5, 0]); braises(900, 20, .9, 9, .013); }
   else if (nom === 'instant') {
     const T = M.temps(f), T0 = M.temps(f - O), T1 = M.temps(f + O), r = (v, t) => .6 + v * (1 - Math.exp(-Math.max(t, 0) / 6)) + .035 * v * t, fige = cloche(f, 234, 9);
-    for (let i = 0; i < 5200; i++) { const d = dirs[i], v = 1.5 + 17 * h(i, 3) ** 1.3, u = t => { const s = r(v, t), a = .10 * Math.sin(v * 3 + i) * s * .12; return [d[0] * s + a, d[1] * s - a, d[2] * s + a * .5]; }; ajoute(u(T0), u(T1), h(i, 6) < .16 ? [1, .78, .5] : h(i, 6) < .9 ? TIEDE : [.5, .7, 1], (1.6 + 26 * Math.exp(-T / 3.6)) * (.25 + 1.6 * h(i, 4) ** 3) * (1 + .5 * fige * Math.sin(f * .5 + i)), .017 * (.4 + h(i, 7))); }
+    const inc = .42, tw = -.55, anneau = a => { const x = Math.cos(a), y = Math.sin(a), z = y * Math.sin(inc), y1 = y * Math.cos(inc); return [x * Math.cos(tw) - z * Math.sin(tw), y1, x * Math.sin(tw) + z * Math.cos(tw)]; };
+    for (let i = 0; i < 7600; i++) { const q = h(i, 2); let d, v, I, w = .55, c = h(i, 6) < .16 ? [1, .78, .5] : h(i, 6) < .88 ? TIEDE : [.45, .68, 1];
+      if (q < .46) { d = anneau(6.2832 * h(i, 0)); v = 3.5 + .9 * (h(i, 1) - .5) * h(i, 3) + .22 * Math.sin(13 * h(i, 0) * 6.2832) * h(i, 4); const e = (h(i, 5) - .5) * .05; d = [d[0] + e, d[1] - e * .5, d[2] + e]; I = 3.4; w = .35; }     // l'anneau de choc
+      else if (q < .60) { d = dirs[i]; v = 4 + 15 * h(i, 3) ** 1.2; I = 15; w = 2 + 4.5 * h(i, 5); }                                              // fils suspendus : la trace de chaque débris
+      else { d = dirs[i]; v = 1.5 + 17 * h(i, 3) ** 1.3; I = 1.5; w = .15; }
+      const u = t => { const s = r(v, t), a = .10 * Math.sin(v * 3 + i) * s * .12; return [d[0] * s + a, d[1] * s - a, d[2] * s + a * .5]; }; ajoute(u(Math.max(T0 - w * lin(f, 217, 221), 0)), u(T1), c, I * (1 + 16 * Math.exp(-T / 2.8)) * (.25 + 1.6 * h(i, 4) ** 3) * (1 + .4 * fige * Math.sin(f * .5 + i)), (q < .60 && q >= .46 ? .010 : .015) * (.4 + h(i, 7))); }
     if (f > 243) braises(420, 14, .6, 14, .013, ROUGE); }
   else if (nom === 'reve_liquide') { air(420, [9, 22, 13], [1, .97, 1], 1.1, .012, [.012, .01, .02]); }
   else if (nom === 'convergence') {

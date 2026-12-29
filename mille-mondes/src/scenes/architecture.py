@@ -20,7 +20,7 @@ for b in range(12):
 P0 = np.array(_p); R0 = np.where((np.abs(P0[:, 2]) > 5.2)[:, None, None] & (np.abs(P0[:, 0]) < 2)[:, None, None], repere(_n, (0, 1, 0)), repere(_n)); N = len(P0)
 W0, H0 = np.full(N, 1.42), np.full(N, 2.12); t_nait = 30 + 26 * (P0[:, 1] - 5) / 42 + g.uniform(0, 9, N)
 # --- trajectoires de l'éclatement
-_r = P0[:, [0, 2]]; _ex = unit(np.c_[_r[:, 0] * 1.0, g.uniform(-9, 1.5, N) * .55, _r[:, 1] * .9] + g.normal(size=(N, 3)) * .9); vit = g.uniform(2.2, 6.5, N); axe = unit(g.normal(size=(N, 3))); spin = g.uniform(-1.5, 1.5, N)
+_r = P0[:, [0, 2]]; _ex = unit(np.c_[_r[:, 0] * 1.0, g.uniform(-9, 1.5, N) * .55, _r[:, 1] * .9] + g.normal(size=(N, 3)) * .9); vit = g.uniform(1.6, 6.0, N); axe = unit(g.normal(size=(N, 3))); spin = g.uniform(-1.5, 1.5, N)
 t_choc = 75 + 6.5 * np.clip((Y0 - P0[:, 1]) / Y0, -.2, 1) + .25 * np.linalg.norm(_r, axis=1)
 # --- clones et leurs places dans le tunnel
 idx = np.repeat(np.arange(N), CLONES); c = np.tile(np.arange(CLONES), N); kap = c - (CLONES - 1) / 2; NC = len(idx)
@@ -51,12 +51,12 @@ def places(f):
 
 def plaques(f):
     ouvre = sortie(f, t_nait, t_nait + 16, 4); W = W0 * np.where(f < t_nait, 1e-4, np.maximum(ouvre, .012)); H = H0 * np.where(f < t_nait, 1e-4, sortie(f, t_nait - 4, t_nait + 8, 3)); flot = np.stack([.05 * np.sin(f * .05 + axe[:, 0] * 9), 0 * W, .07 * np.sin(f * .043 + axe[:, 1] * 9)], -1)
-    tau = np.maximum(f - t_choc, 0); E = 1 - np.exp(-tau / 6.5) + .006 * tau; P = P0 + flot + _ex * (vit * E)[:, None]; R = np.einsum('nij,njk->nik', rot(axe, spin * E * 1.1), R0)
-    nait = 1.6 * np.where(f < t_nait, 0, np.exp(-np.maximum(f - t_nait, 0) / 7.)); d = np.linalg.norm(P0 - [0, Y0, 0], axis=1); onde = 2.6 * cloche(d, (f - 15) * 1.9, 2.4) * (f > 15); choc = np.where(f > t_choc, 4.5 * np.exp(-tau / 6) + .5 * np.exp(-tau / 25), 0)
+    tau = np.maximum(f - t_choc, 0); E = 1 - np.exp(-tau / 6.5) + .006 * tau; P = P0 + flot + _ex * (vit * E)[:, None]; R = np.einsum('nij,njk->nik', rot(axe, spin * E * .62), R0)
+    nait = 1.6 * np.where(f < t_nait, 0, np.exp(-np.maximum(f - t_nait, 0) / 7.)); d = np.linalg.norm(P0 - [0, Y0, 0], axis=1); onde = 2.6 * cloche(d, (f - 15) * 1.9, 2.4) * (f > 15); choc = np.where(f > t_choc, 4.5 * np.exp(-tau / 6) + 1.5 * np.exp(-tau / 26), 0)
     if f < 74.9 - 0: 
         seul = np.where(f < t_nait, np.where(onde > .02, 1, 1e-4), 1.); W2, H2 = np.where(f < t_nait, W0 * seul, W), np.where(f < t_nait, H0 * seul, H); return P, R, W2, H2, nait + onde, np.zeros(N)
     # clones en éventail
-    fan = ressort(f, t_choc + 1, t_choc + 17, 1.4, 4.5)[idx]; k = tres_doux(f, t_range, t_range + 21); ang = np.radians(13.) * kap * fan; Pi, Ri = P[idx], R[idx]; piv = np.array([0, 0, -1.9]); Ry = rot((0, 1, 0), ang); off = piv - np.einsum('nij,j->ni', Ry, piv) + np.stack([0 * ang, kap * .10 * fan, 0 * ang], -1)
+    fan = ressort(f, t_choc + 1, t_choc + 17, 1.4, 4.5)[idx]; k = tres_doux(f, t_range, t_range + 21); ang = np.radians(17.) * kap * fan; Pi, Ri = P[idx], R[idx]; piv = np.array([0, 0, -1.45]); Ry = rot((0, 1, 0), ang); off = piv - np.einsum('nij,j->ni', Ry, piv) + np.stack([0 * ang, kap * .13 * fan, 0 * ang], -1)
     Pa = Pi + np.einsum('nij,nj->ni', Ri, off); Ra = np.einsum('nij,njk->nik', Ri, Ry); rad = np.hypot(Pa[:, 0], Pa[:, 2]); m = 1.75; Pa[:, [0, 2]] *= (np.sqrt(rad ** 2 + m ** 2) / np.maximum(rad, 1e-3))[:, None] * .93
     Ps, Rs = places(f); P = mix(Pa, Ps, k[:, None]) + unit(Pa * [1, 0, 1]) * (np.sin(np.pi * k) * 1.3)[:, None]; R = slerp(Ra, Rs, k); W = mix(W0[idx], CW, k); H = mix(H0[idx], CW * 1.5, k)
     vis = np.where((c == 3) | (f > t_choc[idx] + .5), 1., 1e-4); ver = 5 * np.exp(-((f - t_range - 19) / 3.) ** 2) + np.where(f > t_range + 19, .35 + 1.4 * (jit > .86), 0); e = choc[idx] * (.35 + .65 * jit); return P, R, W * vis, H * vis, e, ver
