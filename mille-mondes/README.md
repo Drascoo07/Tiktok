@@ -40,6 +40,6 @@ python scripts/rendre.py tout --largeur 1080 --ech 8             # le film, repr
 node scripts/composite.mjs 0-449 --largeur=540 --src=360 --out=renders/previz   # prévisualisation
 node scripts/composite.mjs 0-449 --largeur=1080 --out=renders/comp-1080         # composition finale
 python scripts/son.py renders/son.wav                            # bande-son
-bash scripts/encode.sh renders/comp-1080 renders/son.wav exports/film.mp4 16
+bash scripts/encode.sh renders/comp-1080 renders/son.wav exports/film.mp4 18   # 18 : master, 22 : mobile
 python scripts/qc.py exports/film.mp4 exports/planche.jpg        # contrôle qualité
 ```

@@ -3,4 +3,3 @@ node_modules/
 __pycache__/
 # Master trop lourd pour le dépôt (plus de 90 Mo) : livré à part
 exports/*-master.mp4
-exports/un-clic-des-milliers-de-mondes-1080p.mp4
