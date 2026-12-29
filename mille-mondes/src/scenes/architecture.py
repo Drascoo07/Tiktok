@@ -96,4 +96,4 @@ def scene(f, W, ech):
     port = float(doux(f, 122, 148))
     if port > 0: K.aire((0, YP - .3, 0), (0, 0, 0), GW * .9, GH * .9, 1500 * port, (.22, .62, .72))
     if f > 118:   # percée vers la nuit d'eau
-        o = float(doux(f, 118, 130)); K.objet(F.quad((0, YP + .02, 0), rot((0, 1, 0), torsion(np.array([YP]), f))[0], GW * o + .001, (GH + .1) * (.35 + .65 * o), M.trou()))
+        o = float(doux(f, 118, 130)); K.objet(F.quad((0, YP + .02, 0), rot((0, 1, 0), torsion(np.array([YP]), f))[0], GW * o + .001, (GH + .1) * (.35 + .65 * o), M.trou()), ombre=False)   # la lumière de la comète continue d'éclairer le tunnel une fois la porte franchie

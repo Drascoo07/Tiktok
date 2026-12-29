@@ -47,5 +47,5 @@ def ciel(N, d):
 
 def scene(f, W, ech):
     s = K.vide((ciel, .022)); K.reglages(W, ech, 90.); s.render.motion_blur_shutter = .25; MAT.update(laque=M.laque('laque', (.055, .066, .125), .24, coat=.6), tube=M.lumiere('tube'), trainee=M.lumiere('trainee')); MAT['trainee'].cycles.emission_sampling = MAT['tube'].cycles.emission_sampling = 'NONE'
-    K.lots(construit, f); K.camera(cam, f); y0 = cam(f)['pos'][1]; vi = float(1 - doux(f, 212, 217)); K.aire((0, y0 + 30, 0), (0, y0, 0), 7, 11, 5200 * vi, (.20, .42, 1.), reflet=False); K.aire((0, y0 - 5, 0), (0, y0 + 20, 0), 8, 14, 1900 * vi, (.55, .25, 1.), reflet=False); K.point(comete(f), .2, 700, (1, .03, .04)); ch = float(entree(f, 208, 217, 2.5))
+    K.lots(construit, f); K.camera(cam, f); y0 = cam(f)['pos'][1]; vi = float(1 - doux(f, 212, 217)); K.aire((0, y0 + 30, 0), (0, y0, 0), 7, 11, 5200 * vi * float(1 - doux(y0 + 30, 50, FOND - .7)), (.20, .42, 1.), reflet=False); K.aire((0, y0 - 5, 0), (0, y0 + 20, 0), 8, 14, 1900 * vi, (.55, .25, 1.), reflet=False); K.point(comete(f), .2, 700, (1, .03, .04)); ch = float(entree(f, 208, 217, 2.5))
     if ch > 0: K.point(comete(214) - [0, 1.5, 0], .8, 60000 * ch, (1, .62, .26))
