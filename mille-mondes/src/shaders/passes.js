@@ -25,8 +25,10 @@ export const RAIS = T + `uniform sampler2D t; uniform vec2 src; uniform float je
 // 4. Étalonnage
 export const FINAL = T + `uniform sampler2D t, bl, ra; uniform float kb, kr, ab, vig, grain, jeu, asp, sat, noir, eclair; uniform vec2 res; uniform vec3 teinte;
 vec3 ton(vec3 c){ float x = max(c.r, max(c.g, c.b)); if(x < 1e-6) return vec3(0.); float y = 1. - exp(-1.32 * pow(x, 1.12)); vec3 r = c / x * y; float w = smoothstep(2.5, 26., x) * .82; return mix(r, vec3(y), w); }
+// Protège le rouge : un rouge délavé par la brume ou le halo revient vers celui de la marque ; les cœurs blancs et les étincelles orangées ne bougent pas
+vec3 rouge(vec3 c){ float r = max(c.r, 1e-4), k = max(c.g, c.b) / r, w = (1. - smoothstep(.12, .55, k)) * (1. - smoothstep(.08, .3, abs(c.g - c.b) / r)); c.gb *= 1. - .72 * w; return c; }
 void main(){ vec2 d = uv - .5; float r2 = dot(d, d) * 2.; vec3 c; c.r = texture(t, .5 + d * (1. + ab * r2)).r; c.g = texture(t, uv).g; c.b = texture(t, .5 + d * (1. - ab * r2)).b;
-  c += texture(bl, uv).rgb * kb + texture(ra, uv).rgb * kr; c *= teinte * (1. - vig * smoothstep(.12, 1.05, r2)); c = ton(c); float l = lum(c); c = max(mix(vec3(l), c, sat), 0.); c = mix(c, c * c * (3. - 2. * c), noir); c = mix(c, vec3(1., .95, .88), eclair);
+  c += texture(bl, uv).rgb * kb + texture(ra, uv).rgb * kr; c *= teinte * (1. - vig * smoothstep(.12, 1.05, r2)); c = ton(c); float l = lum(c); c = max(mix(vec3(l), c, sat), 0.); c = mix(c, c * c * (3. - 2. * c), noir); c = rouge(c); c = mix(c, vec3(1., .95, .88), eclair);
   c = pow(c, vec3(1. / 2.2)); float g = h12(gl_FragCoord.xy * 1.37 + jeu * 17.3) + h12(gl_FragCoord.xy * .91 + jeu * 31.7 + 9.) - 1.; l = lum(c); c += g * grain * (.35 + .65 * sqrt(max(l * (1. - l), 0.)) * 2.) * smoothstep(0., .02, l + .012); o = vec4(clamp(c, 0., 1.), 1.); }`;
 // Traits lumineux : une particule est un segment entre l'ouverture et la fermeture de l'obturateur
 export const TRAIT_VS = `precision highp float; in vec2 position; in vec3 a0, a1; in vec4 col; in float ray; uniform mat4 V0, V1; uniform float foc, asp, H, ouv, net; out vec2 q; out vec4 k; out float dist, lon;
